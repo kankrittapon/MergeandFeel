@@ -2,7 +2,6 @@ name: Build and Release Merge'n'Feel
 
 on:
   push:
-    branches: [ main, master ]
     tags:
       - 'v*'
   workflow_dispatch:

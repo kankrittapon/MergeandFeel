@@ -3,7 +3,7 @@
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-brightgreen.svg)](https://minecraft.net/)
 [![Forge](https://img.shields.io/badge/Forge-47.4.0-orange.svg)](https://files.minecraftforge.net/)
 [![CurseForge](https://img.shields.io/badge/CurseForge-1325001-firebrick.svg)](https://www.curseforge.com/minecraft/mc-mods/mergenfeel)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 A high-performance Minecraft Forge 1.20.1 server & client mod for **mob stacking, item drop merging, and smart offhand Totem of Undying management**.
 

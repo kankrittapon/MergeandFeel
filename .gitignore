@@ -23,6 +23,10 @@ run
 
 # Files from Forge MDK
 forge*changelog.txt
+*.txt
+
+# Bedrock template
+bedrock_addon_template/
 
 # Editor and logs
 .qodo/
