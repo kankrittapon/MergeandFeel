@@ -1,0 +1,94 @@
+name: Build and Release Merge'n'Feel
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Extract Mod Version
+        id: extract_version
+        run: |
+          MOD_VER=$(grep "mod_version=" gradle.properties | cut -d'=' -f2 | tr -d '\r\n')
+          echo "MOD_VERSION=$MOD_VER" >> $GITHUB_ENV
+          echo "Extracted mod version: $MOD_VER"
+
+      - name: Grant Execute Permission for Gradlew
+        run: chmod +x gradlew
+
+      - name: Build with Gradle
+        run: ./gradlew build -x test
+
+      - name: Verify Build Artifacts
+        run: |
+          ls -lh build/libs/
+          JAR_FILE=$(find build/libs -name "mergefeel-${{ env.MOD_VERSION }}.jar" -o -name "mergefeel-*.jar" | head -n 1)
+          if [ -z "$JAR_FILE" ]; then
+            echo "Error: Jar file not found in build/libs!"
+            exit 1
+          fi
+          echo "FOUND_JAR=$JAR_FILE" >> $GITHUB_ENV
+          echo "Found JAR: $JAR_FILE"
+
+      - name: Upload Build Artifact to GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: mergefeel-${{ env.MOD_VERSION }}
+          path: ${{ env.FOUND_JAR }}
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.FOUND_JAR }}
+          name: Merge'n'Feel v${{ env.MOD_VERSION }}
+          tag_name: v${{ env.MOD_VERSION }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
+      - name: Publish to CurseForge
+        if: (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && env.CURSEFORGE_TOKEN != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        with:
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-id: 1325001
+          files: ${{ env.FOUND_JAR }}
+          name: Merge'n'Feel v${{ env.MOD_VERSION }} (Forge 1.20.1)
+          version: ${{ env.MOD_VERSION }}
+          version-type: release
+          loaders: forge
+          game-versions: 1.20.1
+          java: 17
+          changelog: |
+            ### Merge'n'Feel v${{ env.MOD_VERSION }}
+            - 🛡️ **Fix Item Duplication & Stack Clamping:** Fixed pickup duplication when inventory has limited space and properly clamped unstackable items.
+            - ⚔️ **Fix Immortal/Invulnerable Mobs:** Entity tick listener now releases invulnerability reliably regardless of player distance.
+            - 💥 **Fix Creeper Duplication:** Prevented self-explosion hurt event from triggering stack peeling and cloning.
+            - 🪓 **Fix AutoTotem & Shield Griefing:** Never drops shields on ground if inventory is full, and checks actual death before consuming totems.
+            - 👤 **Per-Player AutoTotem & Permissions:** Saved runtime auto-totem modes per player UUID, and protected server-wide stackmob toggles with OP permission.
+            - 🌐 **OmniCore Web Studio Integration:** Compatible with OmniCore's in-game Web Studio control panel.
