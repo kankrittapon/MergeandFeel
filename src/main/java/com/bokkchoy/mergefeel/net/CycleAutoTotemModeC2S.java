@@ -26,6 +26,7 @@ public class CycleAutoTotemModeC2S {
                     case LOW_HP_REPLACE_SHIELD -> Component.literal("Auto-Totem: EMERGENCY INVENTORY USE").withStyle(ChatFormatting.GREEN);
                 };
                 sp.sendSystemMessage(msg);
+                MergeNet.sendSyncToPlayer(sp);
             }
         });
         ctx.setPacketHandled(true);

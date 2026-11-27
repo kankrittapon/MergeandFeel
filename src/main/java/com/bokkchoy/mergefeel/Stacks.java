@@ -142,5 +142,12 @@ public class Stacks {
                     }))
             );
         }
+
+        @SubscribeEvent
+        public static void onPlayerLoggedIn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                com.bokkchoy.mergefeel.net.MergeNet.sendSyncToPlayer(sp);
+            }
+        }
     }
 }

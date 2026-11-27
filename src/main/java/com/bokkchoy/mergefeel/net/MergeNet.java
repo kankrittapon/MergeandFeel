@@ -53,6 +53,29 @@ public final class MergeNet {
                 .decoder(UnstackMobsC2S::decode)
                 .consumerMainThread(UnstackMobsC2S::handle)
                 .add();
+
+        // Sync mode state (Server -> Client)
+        CH.messageBuilder(SyncMergeStateS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncMergeStateS2C::encode)
+                .decoder(SyncMergeStateS2C::decode)
+                .consumerMainThread(SyncMergeStateS2C::handle)
+                .add();
+    }
+
+    public static void sendSyncToPlayer(net.minecraft.server.level.ServerPlayer sp) {
+        if (sp == null) return;
+        var mobMode = com.bokkchoy.mergefeel.mob.MobStackRuntime.getMode();
+        var totemMode = com.bokkchoy.mergefeel.item.AutoTotemRuntime.getPlayerMode(sp);
+        CH.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> sp), new SyncMergeStateS2C(mobMode, totemMode));
+    }
+
+    public static void broadcastMobMode(net.minecraft.server.MinecraftServer server) {
+        if (server == null) return;
+        var mobMode = com.bokkchoy.mergefeel.mob.MobStackRuntime.getMode();
+        for (net.minecraft.server.level.ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            var totemMode = com.bokkchoy.mergefeel.item.AutoTotemRuntime.getPlayerMode(sp);
+            CH.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> sp), new SyncMergeStateS2C(mobMode, totemMode));
+        }
     }
 
     private MergeNet() {}

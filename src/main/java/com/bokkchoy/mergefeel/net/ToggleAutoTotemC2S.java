@@ -28,6 +28,7 @@ public class ToggleAutoTotemC2S {
                         Component.literal(on ? "Auto-Totem: ENABLED (FILL_WHEN_EMPTY)" : "Auto-Totem: DISABLED")
                                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED)
                 );
+                MergeNet.sendSyncToPlayer(sp);
             }
         });
         ctx.setPacketHandled(true);

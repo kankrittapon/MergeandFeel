@@ -32,6 +32,7 @@ public class CycleMobStackModeC2S {
                     default -> msg = Component.literal("Mob Stack Mode: Unknown").withStyle(ChatFormatting.GRAY);
                 }
                 sp.sendSystemMessage(msg);
+                MergeNet.broadcastMobMode(sp.getServer());
             }
         });
         ctx.setPacketHandled(true);

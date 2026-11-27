@@ -28,6 +28,7 @@ public class ToggleMobStackC2S {
                         Component.literal(on ? "Enabled server mob stacking" : "Disabled server mob stacking")
                                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED)
                 );
+                MergeNet.broadcastMobMode(sp.getServer());
             }
         });
         ctx.setPacketHandled(true);
