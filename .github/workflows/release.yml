@@ -87,9 +87,11 @@ jobs:
           java: 17
           changelog: |
             ### Merge'n'Feel v${{ env.MOD_VERSION }}
+            - 🎮 **Interactive Ctrl Quick UI:** Added MMORPG-style mouse cursor HUD (Hold `Ctrl`) to toggle Mob Stacker and Auto-Totem modes individually on-screen.
+            - ⌨️ **Unbound Conflicting Keys:** Removed default keybinds for B, H, and U to prevent clashes with JEI, Backpacks, Minimaps, and other popular mods.
+            - 🔄 **Real-Time Client/Server Sync:** Integrated S2C packet synchronization so the client HUD always reflects active server modes in real time.
+            - 🤝 **Seamless OmniCore Coexistence:** Beautifully stacks below OmniCore's PvP HUD with zero overlap, interoperable with transparent cursor screens.
             - 🛡️ **Fix Item Duplication & Stack Clamping:** Fixed pickup duplication when inventory has limited space and properly clamped unstackable items.
             - ⚔️ **Fix Immortal/Invulnerable Mobs:** Entity tick listener now releases invulnerability reliably regardless of player distance.
             - 💥 **Fix Creeper Duplication:** Prevented self-explosion hurt event from triggering stack peeling and cloning.
             - 🪓 **Fix AutoTotem & Shield Griefing:** Never drops shields on ground if inventory is full, and checks actual death before consuming totems.
-            - 👤 **Per-Player AutoTotem & Permissions:** Saved runtime auto-totem modes per player UUID, and protected server-wide stackmob toggles with OP permission.
-            - 🌐 **OmniCore Web Studio Integration:** Compatible with OmniCore's in-game Web Studio control panel.
