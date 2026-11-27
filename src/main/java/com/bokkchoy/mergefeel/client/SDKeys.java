@@ -17,6 +17,7 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -27,8 +28,8 @@ import java.util.List;
 @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class SDKeys {
 
-    // Only CURSOR_KEY (Ctrl) is registered. All conflicting standalone keys (B, H, U) are completely removed!
     public static KeyMapping CURSOR_KEY;
+    public static KeyMapping TOGGLE_HUD_KEY;
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent e) {
@@ -41,16 +42,54 @@ public class SDKeys {
                 "key.categories.mergefeel"
         );
 
+        TOGGLE_HUD_KEY = new KeyMapping(
+                "key.mergefeel.toggle_hud",
+                KeyConflictContext.IN_GAME,
+                KeyModifier.ALT,
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_J,
+                "key.categories.mergefeel"
+        );
+
         e.register(CURSOR_KEY);
+        e.register(TOGGLE_HUD_KEY);
     }
 
     @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
     public static class ClientBus {
 
         @SubscribeEvent
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.END) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.screen != null) return;
+
+            while (TOGGLE_HUD_KEY.consumeClick()) {
+                ClientMergeFeelState.isHudHidden = !ClientMergeFeelState.isHudHidden;
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                mc.player.displayClientMessage(
+                    Component.literal("§e[Merge'n'Feel] §fHUD: " + (ClientMergeFeelState.isHudHidden ? "§c[ซ่อน / Hidden]" : "§a[แสดง / Visible]")),
+                    true
+                );
+            }
+        }
+
+        @SubscribeEvent
         public static void onKey(InputEvent.Key e) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null) return;
+
+            // Alt+J: Toggle HUD
+            if (mc.screen == null) {
+                while (TOGGLE_HUD_KEY.consumeClick()) {
+                    ClientMergeFeelState.isHudHidden = !ClientMergeFeelState.isHudHidden;
+                    mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    mc.player.displayClientMessage(
+                        Component.literal("§e[Merge'n'Feel] §fHUD: " + (ClientMergeFeelState.isHudHidden ? "§c[ซ่อน / Hidden]" : "§a[แสดง / Visible]")),
+                        true
+                    );
+                }
+            }
 
             // Ctrl pressed: Open MergeFeel cursor screen if screen is null
             if (mc.screen == null && e.getAction() == GLFW.GLFW_PRESS && CURSOR_KEY.matches(e.getKey(), e.getScanCode())) {
@@ -67,16 +106,22 @@ public class SDKeys {
         public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen != null && mc.screen.getClass().getSimpleName().equals("PvPCursorScreen")) {
+                int screenW = mc.getWindow().getGuiScaledWidth();
+                int screenH = mc.getWindow().getGuiScaledHeight();
                 int mouseX = event.getMouseX();
                 int mouseY = event.getMouseY();
 
-                boolean stackHovered = MergeFeelCursorScreen.isMouseOverStacker(mouseX, mouseY);
-                boolean totemHovered = MergeFeelCursorScreen.isMouseOverTotem(mouseX, mouseY);
+                int x = MergeFeelHudOverlay.getX(screenW);
+                int stackY = MergeFeelHudOverlay.getStackY(screenH);
+                int totemY = MergeFeelHudOverlay.getTotemY(screenH);
 
-                MergeFeelHudOverlay.renderStackerCard(event.getGuiGraphics(), MergeFeelHudOverlay.BTN_X, MergeFeelHudOverlay.STACK_BTN_Y,
+                boolean stackHovered = MergeFeelCursorScreen.isMouseOverStacker(mouseX, mouseY, screenW, screenH);
+                boolean totemHovered = MergeFeelCursorScreen.isMouseOverTotem(mouseX, mouseY, screenW, screenH);
+
+                MergeFeelHudOverlay.renderStackerCard(event.getGuiGraphics(), x, stackY,
                         MergeFeelHudOverlay.BTN_W, MergeFeelHudOverlay.BTN_H, stackHovered, true);
 
-                MergeFeelHudOverlay.renderTotemCard(event.getGuiGraphics(), MergeFeelHudOverlay.BTN_X, MergeFeelHudOverlay.TOTEM_BTN_Y,
+                MergeFeelHudOverlay.renderTotemCard(event.getGuiGraphics(), x, totemY,
                         MergeFeelHudOverlay.BTN_W, MergeFeelHudOverlay.BTN_H, totemHovered, true);
 
                 if (stackHovered) {
@@ -92,10 +137,12 @@ public class SDKeys {
                     tooltip.add(Component.literal("§6✨ Auto-Totem of Undying"));
                     tooltip.add(Component.literal("§7โหมดปัจจุบัน: §f" + ClientMergeFeelState.autoTotemMode.name()));
                     tooltip.add(Component.literal("§8-----------------------------"));
-                    tooltip.add(Component.literal("§f• §aคลิกซ้าย: §eสลับโหมด"));
+                    tooltip.add(Component.literal("§f• §aคลิกซ้าย: §eสลับโหมด Auto-Totem"));
                     tooltip.add(Component.literal("  §7- OFF: ปิดระบบ"));
                     tooltip.add(Component.literal("  §7- EMPTY: เติมเมื่อมือซ้ายว่าง"));
                     tooltip.add(Component.literal("  §7- RESCUE: ดึงโทเท็มฉุกเฉินตอนจะตาย"));
+                    tooltip.add(Component.literal("§f• §eคลิกขวา: §7ย้ายมุม HUD (§6" + ClientMergeFeelState.formatCornerName(ClientMergeFeelState.currentCorner) + "§7)"));
+                    tooltip.add(Component.literal("§f• §bAlt+J: §7ซ่อน/แสดง HUD (§b" + (ClientMergeFeelState.isHudHidden ? "ซ่อนอยู่" : "แสดงอยู่") + "§7)"));
                     event.getGuiGraphics().renderComponentTooltip(mc.font, tooltip, mouseX, mouseY);
                 }
             }
@@ -110,11 +157,13 @@ public class SDKeys {
         public static void onScreenMouseClicked(ScreenEvent.MouseButtonPressed.Pre event) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen != null && mc.screen.getClass().getSimpleName().equals("PvPCursorScreen")) {
+                int screenW = mc.getWindow().getGuiScaledWidth();
+                int screenH = mc.getWindow().getGuiScaledHeight();
                 double mouseX = event.getMouseX();
                 double mouseY = event.getMouseY();
                 int button = event.getButton();
 
-                if (MergeFeelCursorScreen.isMouseOverStacker(mouseX, mouseY)) {
+                if (MergeFeelCursorScreen.isMouseOverStacker(mouseX, mouseY, screenW, screenH)) {
                     if (button == 0) {
                         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                         MergeNet.CH.sendToServer(new CycleMobStackModeC2S());
@@ -128,11 +177,14 @@ public class SDKeys {
                         }
                         event.setCanceled(true);
                     }
-                } else if (MergeFeelCursorScreen.isMouseOverTotem(mouseX, mouseY)) {
-                    if (button == 0 || button == 1) {
+                } else if (MergeFeelCursorScreen.isMouseOverTotem(mouseX, mouseY, screenW, screenH)) {
+                    if (button == 0) {
                         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                         MergeNet.CH.sendToServer(new CycleAutoTotemModeC2S());
                         ClientMergeFeelState.cycleLocalAutoTotem();
+                        event.setCanceled(true);
+                    } else if (button == 1) {
+                        ClientMergeFeelState.cycleCorner(mc);
                         event.setCanceled(true);
                     }
                 }

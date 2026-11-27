@@ -33,13 +33,17 @@ public class MergeFeelCursorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
-        boolean stackHovered = isMouseOverStacker(mouseX, mouseY);
-        boolean totemHovered = isMouseOverTotem(mouseX, mouseY);
+        int x = MergeFeelHudOverlay.getX(this.width);
+        int stackY = MergeFeelHudOverlay.getStackY(this.height);
+        int totemY = MergeFeelHudOverlay.getTotemY(this.height);
 
-        MergeFeelHudOverlay.renderStackerCard(gfx, MergeFeelHudOverlay.BTN_X, MergeFeelHudOverlay.STACK_BTN_Y,
+        boolean stackHovered = isMouseOverStacker(mouseX, mouseY, this.width, this.height);
+        boolean totemHovered = isMouseOverTotem(mouseX, mouseY, this.width, this.height);
+
+        MergeFeelHudOverlay.renderStackerCard(gfx, x, stackY,
                 MergeFeelHudOverlay.BTN_W, MergeFeelHudOverlay.BTN_H, stackHovered, true);
 
-        MergeFeelHudOverlay.renderTotemCard(gfx, MergeFeelHudOverlay.BTN_X, MergeFeelHudOverlay.TOTEM_BTN_Y,
+        MergeFeelHudOverlay.renderTotemCard(gfx, x, totemY,
                 MergeFeelHudOverlay.BTN_W, MergeFeelHudOverlay.BTN_H, totemHovered, true);
 
         if (stackHovered) {
@@ -55,30 +59,36 @@ public class MergeFeelCursorScreen extends Screen {
             tooltip.add(Component.literal("§6✨ Auto-Totem of Undying"));
             tooltip.add(Component.literal("§7โหมดปัจจุบัน: §f" + ClientMergeFeelState.autoTotemMode.name()));
             tooltip.add(Component.literal("§8-----------------------------"));
-            tooltip.add(Component.literal("§f• §aคลิกซ้าย: §eสลับโหมด"));
+            tooltip.add(Component.literal("§f• §aคลิกซ้าย: §eสลับโหมด Auto-Totem"));
             tooltip.add(Component.literal("  §7- OFF: ปิดระบบ"));
             tooltip.add(Component.literal("  §7- EMPTY: เติมเมื่อมือซ้ายว่าง"));
             tooltip.add(Component.literal("  §7- RESCUE: ดึงโทเท็มฉุกเฉินตอนจะตาย"));
+            tooltip.add(Component.literal("§f• §eคลิกขวา: §7ย้ายมุม HUD (§6" + ClientMergeFeelState.formatCornerName(ClientMergeFeelState.currentCorner) + "§7)"));
+            tooltip.add(Component.literal("§f• §bAlt+J: §7ซ่อน/แสดง HUD (§b" + (ClientMergeFeelState.isHudHidden ? "ซ่อนอยู่" : "แสดงอยู่") + "§7)"));
             gfx.renderComponentTooltip(this.font, tooltip, mouseX, mouseY);
         }
 
         super.render(gfx, mouseX, mouseY, partialTick);
     }
 
-    public static boolean isMouseOverStacker(double mouseX, double mouseY) {
-        return mouseX >= MergeFeelHudOverlay.BTN_X && mouseX <= MergeFeelHudOverlay.BTN_X + MergeFeelHudOverlay.BTN_W
-                && mouseY >= MergeFeelHudOverlay.STACK_BTN_Y && mouseY <= MergeFeelHudOverlay.STACK_BTN_Y + MergeFeelHudOverlay.BTN_H;
+    public static boolean isMouseOverStacker(double mouseX, double mouseY, int screenW, int screenH) {
+        int x = MergeFeelHudOverlay.getX(screenW);
+        int y = MergeFeelHudOverlay.getStackY(screenH);
+        return mouseX >= x && mouseX <= x + MergeFeelHudOverlay.BTN_W
+                && mouseY >= y && mouseY <= y + MergeFeelHudOverlay.BTN_H;
     }
 
-    public static boolean isMouseOverTotem(double mouseX, double mouseY) {
-        return mouseX >= MergeFeelHudOverlay.BTN_X && mouseX <= MergeFeelHudOverlay.BTN_X + MergeFeelHudOverlay.BTN_W
-                && mouseY >= MergeFeelHudOverlay.TOTEM_BTN_Y && mouseY <= MergeFeelHudOverlay.TOTEM_BTN_Y + MergeFeelHudOverlay.BTN_H;
+    public static boolean isMouseOverTotem(double mouseX, double mouseY, int screenW, int screenH) {
+        int x = MergeFeelHudOverlay.getX(screenW);
+        int y = MergeFeelHudOverlay.getTotemY(screenH);
+        return mouseX >= x && mouseX <= x + MergeFeelHudOverlay.BTN_W
+                && mouseY >= y && mouseY <= y + MergeFeelHudOverlay.BTN_H;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         Minecraft mc = Minecraft.getInstance();
-        if (isMouseOverStacker(mouseX, mouseY)) {
+        if (isMouseOverStacker(mouseX, mouseY, this.width, this.height)) {
             if (button == 0) { // Left-Click: Cycle Mob Stack Mode
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 MergeNet.CH.sendToServer(new CycleMobStackModeC2S());
@@ -92,11 +102,14 @@ public class MergeFeelCursorScreen extends Screen {
                 }
                 return true;
             }
-        } else if (isMouseOverTotem(mouseX, mouseY)) {
-            if (button == 0 || button == 1) { // Left or Right Click: Cycle Totem Mode
+        } else if (isMouseOverTotem(mouseX, mouseY, this.width, this.height)) {
+            if (button == 0) { // Left-Click: Cycle Totem Mode
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 MergeNet.CH.sendToServer(new CycleAutoTotemModeC2S());
                 ClientMergeFeelState.cycleLocalAutoTotem();
+                return true;
+            } else if (button == 1) { // Right-Click: Cycle Corner!
+                ClientMergeFeelState.cycleCorner(mc);
                 return true;
             }
         }

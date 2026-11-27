@@ -14,21 +14,62 @@ import net.minecraftforge.api.distmarker.Dist;
 @Mod.EventBusSubscriber(modid = "mergefeel", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class MergeFeelHudOverlay {
 
-    public static final int BTN_X = 10;
-    public static final int STACK_BTN_Y = 42; // Sits neatly 4px below OmniCore PvP HUD (y: 10..38)
-    public static final int TOTEM_BTN_Y = 72; // Sits neatly 4px below Stacker HUD (y: 42..68)
     public static final int BTN_W = 124;
     public static final int BTN_H = 26;
+
+    public static int getX(int screenW) {
+        int offsetX = 10;
+        switch (ClientMergeFeelState.currentCorner) {
+            case TOP_RIGHT:
+            case BOTTOM_RIGHT:
+                return screenW - BTN_W - offsetX;
+            case TOP_LEFT:
+            case BOTTOM_LEFT:
+            default:
+                return offsetX;
+        }
+    }
+
+    public static int getStackY(int screenH) {
+        switch (ClientMergeFeelState.currentCorner) {
+            case BOTTOM_LEFT:
+            case BOTTOM_RIGHT:
+                // Bottom corners: OmniCore is at screenH - 38. Totem is at screenH - 68. Stacker is at screenH - 98.
+                return screenH - 98;
+            case TOP_LEFT:
+            case TOP_RIGHT:
+            default:
+                // Top corners: OmniCore is at 10..38. Stacker is at 42..68. Totem is at 72..98.
+                return 42;
+        }
+    }
+
+    public static int getTotemY(int screenH) {
+        switch (ClientMergeFeelState.currentCorner) {
+            case BOTTOM_LEFT:
+            case BOTTOM_RIGHT:
+                return screenH - 68;
+            case TOP_LEFT:
+            case TOP_RIGHT:
+            default:
+                return 72;
+        }
+    }
 
     public static final IGuiOverlay HUD_OVERLAY = (gui, gfx, partialTick, screenW, screenH) -> {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
+        if (ClientMergeFeelState.isHudHidden) return;
         // Don't render in standard HUD overlay if a transparent cursor screen is active
         if (mc.screen instanceof MergeFeelCursorScreen) return;
         if (mc.screen != null && mc.screen.getClass().getSimpleName().equals("PvPCursorScreen")) return;
 
-        renderStackerCard(gfx, BTN_X, STACK_BTN_Y, BTN_W, BTN_H, false, false);
-        renderTotemCard(gfx, BTN_X, TOTEM_BTN_Y, BTN_W, BTN_H, false, false);
+        int x = getX(screenW);
+        int stackY = getStackY(screenH);
+        int totemY = getTotemY(screenH);
+
+        renderStackerCard(gfx, x, stackY, BTN_W, BTN_H, false, false);
+        renderTotemCard(gfx, x, totemY, BTN_W, BTN_H, false, false);
     };
 
     @SubscribeEvent
@@ -81,7 +122,7 @@ public class MergeFeelHudOverlay {
         gfx.drawString(font, title, x + 6, y + 4, titleCol, true);
 
         // Subtitle / Control Shortcut Hint
-        String hint = cursorActive ? "§e[L:Mode §7| §cR:Unstack]" : "§7[Ctrl] UI";
+        String hint = cursorActive ? "§e[L:Mode §7| §cR:Unstack]" : "§7[Ctrl] UI [Alt+J]";
         gfx.drawString(font, hint, x + 6, y + 15, 0xFFAAAAAA, false);
 
         RenderSystem.disableBlend();
@@ -132,7 +173,7 @@ public class MergeFeelHudOverlay {
         gfx.drawString(font, title, x + 6, y + 4, titleCol, true);
 
         // Subtitle / Control Shortcut Hint
-        String hint = cursorActive ? "§e[Click to Cycle]" : "§7[Ctrl] UI";
+        String hint = cursorActive ? "§e[L:Mode §7| §6R:Corner]" : "§7[Ctrl] UI [Alt+J]";
         gfx.drawString(font, hint, x + 6, y + 15, 0xFFAAAAAA, false);
 
         RenderSystem.disableBlend();

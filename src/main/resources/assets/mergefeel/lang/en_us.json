@@ -1,6 +1,7 @@
 {
   "key.categories.mergefeel": "Merge'n'Feel",
   "key.mergefeel.cursor_screen": "Interactive Quick UI",
+  "key.mergefeel.toggle_hud": "Toggle Merge'n'Feel HUD (Alt + J)",
   "key.mergefeel.cycle_autototem_mode": "Cycle Auto-Totem Mode",
   "key.mergefeel.cycle_mobstack_mode": "Cycle Mob Stack Mode",
   "key.mergefeel.unstack_mobs": "Unstack Nearby Mobs",
