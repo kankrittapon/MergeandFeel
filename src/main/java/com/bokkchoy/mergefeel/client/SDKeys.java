@@ -27,35 +27,11 @@ import java.util.List;
 @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class SDKeys {
 
-    // Default keybinds unbound to avoid clashes with JEI, Backpacks, Minimaps, etc.
-    public static KeyMapping CYCLE_AUTOTOTEM_MODE;
-    public static KeyMapping CYCLE_MOBSTACK_MODE;
-    public static KeyMapping UNSTACK_MOBS;
+    // Only CURSOR_KEY (Ctrl) is registered. All conflicting standalone keys (B, H, U) are completely removed!
     public static KeyMapping CURSOR_KEY;
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent e) {
-        CYCLE_AUTOTOTEM_MODE = new KeyMapping(
-                "key.mergefeel.cycle_autototem_mode",
-                KeyConflictContext.IN_GAME,
-                InputConstants.Type.KEYSYM,
-                InputConstants.UNKNOWN.getValue(), // Unbound by default
-                "key.categories.mergefeel"
-        );
-        CYCLE_MOBSTACK_MODE = new KeyMapping(
-                "key.mergefeel.cycle_mobstack_mode",
-                KeyConflictContext.IN_GAME,
-                InputConstants.Type.KEYSYM,
-                InputConstants.UNKNOWN.getValue(), // Unbound by default
-                "key.categories.mergefeel"
-        );
-        UNSTACK_MOBS = new KeyMapping(
-                "key.mergefeel.unstack_mobs",
-                KeyConflictContext.IN_GAME,
-                InputConstants.Type.KEYSYM,
-                InputConstants.UNKNOWN.getValue(), // Unbound by default
-                "key.categories.mergefeel"
-        );
         CURSOR_KEY = new KeyMapping(
                 "key.mergefeel.cursor_screen",
                 KeyConflictContext.IN_GAME,
@@ -65,9 +41,6 @@ public class SDKeys {
                 "key.categories.mergefeel"
         );
 
-        e.register(CYCLE_AUTOTOTEM_MODE);
-        e.register(CYCLE_MOBSTACK_MODE);
-        e.register(UNSTACK_MOBS);
         e.register(CURSOR_KEY);
     }
 
@@ -79,24 +52,9 @@ public class SDKeys {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null) return;
 
-            // Handle optional standalone keybindings if player manually bound them
-            if (mc.screen == null) {
-                if (CYCLE_AUTOTOTEM_MODE != null && CYCLE_AUTOTOTEM_MODE.consumeClick()) {
-                    MergeNet.CH.sendToServer(new CycleAutoTotemModeC2S());
-                    ClientMergeFeelState.cycleLocalAutoTotem();
-                }
-                if (CYCLE_MOBSTACK_MODE != null && CYCLE_MOBSTACK_MODE.consumeClick()) {
-                    MergeNet.CH.sendToServer(new CycleMobStackModeC2S());
-                    ClientMergeFeelState.cycleLocalMobStack();
-                }
-                if (UNSTACK_MOBS != null && UNSTACK_MOBS.consumeClick()) {
-                    MergeNet.CH.sendToServer(new UnstackMobsC2S());
-                }
-
-                // Ctrl pressed: Open MergeFeel cursor screen if screen is null
-                if (e.getAction() == GLFW.GLFW_PRESS && CURSOR_KEY.matches(e.getKey(), e.getScanCode())) {
-                    mc.setScreen(new MergeFeelCursorScreen());
-                }
+            // Ctrl pressed: Open MergeFeel cursor screen if screen is null
+            if (mc.screen == null && e.getAction() == GLFW.GLFW_PRESS && CURSOR_KEY.matches(e.getKey(), e.getScanCode())) {
+                mc.setScreen(new MergeFeelCursorScreen());
             }
         }
 
