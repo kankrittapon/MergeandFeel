@@ -92,7 +92,10 @@ public class SDKeys {
             }
 
             // Ctrl pressed: Open MergeFeel cursor screen if screen is null
-            if (mc.screen == null && e.getAction() == GLFW.GLFW_PRESS && CURSOR_KEY.matches(e.getKey(), e.getScanCode())) {
+            if (mc.screen == null && e.getAction() == GLFW.GLFW_PRESS && (e.getKey() == GLFW.GLFW_KEY_LEFT_CONTROL || e.getKey() == GLFW.GLFW_KEY_RIGHT_CONTROL || CURSOR_KEY.matches(e.getKey(), e.getScanCode()))) {
+                if (net.minecraftforge.fml.ModList.get().isLoaded("omnicore")) {
+                    return; // Let OmniCore open PvPCursorScreen as unified master screen
+                }
                 mc.setScreen(new MergeFeelCursorScreen());
             }
         }
